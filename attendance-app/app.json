@@ -1,0 +1,66 @@
+{
+  "expo": {
+    "name": "근태 알림",
+    "slug": "attendance-reader-reminder",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.haeji.attendancereminder",
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "location",
+          "fetch"
+        ]
+      }
+    },
+    "android": {
+      "package": "com.haeji.attendancereminder",
+      "adaptiveIcon": {
+        "backgroundColor": "#E3F2EC",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION",
+        "POST_NOTIFICATIONS",
+        "RECEIVE_BOOT_COMPLETED",
+        "VIBRATE"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "근태 리더기 위치에 도착하면 인식 알림을 보내기 위해 위치를 '항상' 사용합니다. / Location is used in the background to remind you to scan at the attendance reader.",
+          "locationWhenInUsePermission": "근태 리더기 장소를 등록하기 위해 위치를 사용합니다. / Location is used to register the attendance reader place.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true,
+          "motionUsagePermission": false,
+          "locationAlwaysPermission": "근태 리더기 위치에 도착하면 인식 알림을 보내기 위해 위치를 '항상' 사용합니다. / Location is used in the background to remind you to scan at the attendance reader."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#1B7F5C",
+          "enableRemoteNotifications": false
+        }
+      ],
+      "expo-task-manager",
+      "expo-localization"
+    ]
+  }
+}
