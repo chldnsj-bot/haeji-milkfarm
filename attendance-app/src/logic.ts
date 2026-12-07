@@ -111,6 +111,7 @@ export function nearestPlace(
 ): { place: Place; distance: number } | null {
   let best: { place: Place; distance: number } | null = null;
   for (const place of places) {
+    if (placeIssue(place)) continue;
     const distance = distanceMeters(place, coords);
     if (!best || distance < best.distance) best = { place, distance };
   }
@@ -122,6 +123,7 @@ export function containingPlace(places: Place[], coords: Coords): Place | null {
   const tol = Math.min(Math.max(coords.accuracy ?? 0, 0), ACCURACY_TOLERANCE_MAX);
   let best: { place: Place; distance: number } | null = null;
   for (const place of places) {
+    if (placeIssue(place)) continue;
     const distance = distanceMeters(place, coords);
     if (distance <= place.radius + tol && (!best || distance < best.distance)) {
       best = { place, distance };
@@ -217,15 +219,70 @@ export function pruneInstances(
   return out;
 }
 
-/** 위도/경도 입력 문자열 파싱. "37.5, 127.0" 처럼 한 번에 붙여넣은 경우도 처리 */
+/** 전각 숫자·기호를 반각으로 바꾸고 앞뒤 공백 제거 */
+function normalizeInput(text: string): string {
+  return text
+    .replace(/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+    .replace(/[\uFF0C\u3001]/g, ',')
+    .replace(/[\uFF0E\u3002]/g, '.')
+    .replace(/[\uFF0D\u2212]/g, '-')
+    .trim();
+}
+
+/**
+ * 숫자 하나를 너그럽게 읽음: "37.123", "37,123", "37.123° N", "150m", " 150 " 등.
+ * S/W 가 붙으면 음수. 숫자가 없으면 NaN.
+ */
+export function parseLooseNumber(text: string): number {
+  const t = normalizeInput(text);
+  const m = /-?\d+(?:[.,]\d+)?/.exec(t);
+  if (!m) return NaN;
+  let n = Number(m[0].replace(',', '.'));
+  if (/[SsWw]\s*$/.test(t) || /^[SsWw]/.test(t)) n = -Math.abs(n);
+  return n;
+}
+
+/**
+ * "위도, 경도" 두 값을 한 번에 붙여넣은 경우를 인식.
+ * 예) "37.123456, 127.123456"  "37.5665° N, 126.9780° E"  "37.1 127.2"
+ * 두 값 모두 소수점이 있어야 쌍으로 봄("37,5" 같은 쉼표 소수와 구분).
+ */
 export function parseLatLng(text: string): { latitude: number; longitude: number } | null {
-  const nums = text.match(/-?\d+(?:\.\d+)?/g);
-  if (!nums || nums.length < 2) return null;
-  const latitude = Number(nums[0]);
-  const longitude = Number(nums[1]);
+  const t = normalizeInput(text);
+  const nums = t.match(/-?\d+\.\d+/g);
+  if (!nums || nums.length !== 2) return null;
+  let latitude = Number(nums[0]);
+  let longitude = Number(nums[1]);
+  if (/\d\s*°?\s*S/i.test(t)) latitude = -Math.abs(latitude);
+  if (/\d\s*°?\s*W/i.test(t)) longitude = -Math.abs(longitude);
   if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return null;
   return { latitude, longitude };
 }
+
+export const RADIUS_MIN = 30;
+export const RADIUS_MAX = 5000;
+
+export type PlaceIssue = 'noCoords' | 'lat' | 'lng' | 'radius';
+
+/** 장소 설정의 문제점(없으면 null) */
+export function placeIssue(p: Place): PlaceIssue | null {
+  const hasLat = typeof p.latitude === 'number' && Number.isFinite(p.latitude);
+  const hasLng = typeof p.longitude === 'number' && Number.isFinite(p.longitude);
+  if (!hasLat && !hasLng) return 'noCoords';
+  if (!hasLat || Math.abs(p.latitude) > 90) return 'lat';
+  if (!hasLng || Math.abs(p.longitude) > 180) return 'lng';
+  if (!Number.isFinite(p.radius) || p.radius < RADIUS_MIN || p.radius > RADIUS_MAX) return 'radius';
+  return null;
+}
+
+/** 시작 전 예약 알림에서 미리 걸어 두는 반복 알림 개수(최대 2시간, 30개) */
+export function preScheduledRepeatCount(repeatMinutes: number): number {
+  if (repeatMinutes <= 0) return 0;
+  return Math.min(30, Math.ceil(120 / repeatMinutes));
+}
+
+/** 확인 안 된 알림을 자동으로 멈추는 시점: 시간 범위 끝 + 3시간 */
+export const STOP_RINGING_AFTER_END_MS = 3 * 60 * 60 * 1000;
 
 export function formatHHMM(ms: number): string {
   const d = new Date(ms);

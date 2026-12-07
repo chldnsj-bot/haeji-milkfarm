@@ -18,18 +18,15 @@ function deviceLanguage() {
 }
 
 export function defaultSettings(): Settings {
-  const lang = deviceLanguage();
   return {
-    language: lang,
-    uiLanguage: lang === 'ko' ? 'ko' : 'en',
+    language: deviceLanguage(),
     places: [],
     windows: [
       { id: newId(), kind: 'in', start: '07:30', end: '09:00', days: [1, 2, 3, 4, 5], enabled: true },
       { id: newId(), kind: 'out', start: '17:30', end: '19:00', days: [1, 2, 3, 4, 5], enabled: true },
     ],
     monitoring: false,
-    repeatMinutes: 5,
-    maxRepeats: 3,
+    repeatMinutes: 1,
   };
 }
 
@@ -37,7 +34,22 @@ export async function loadSettings(): Promise<Settings> {
   const raw = await AsyncStorage.getItem(SETTINGS_KEY);
   if (!raw) return defaultSettings();
   try {
-    return { ...defaultSettings(), ...(JSON.parse(raw) as Partial<Settings>) };
+    const saved = JSON.parse(raw) as Partial<Settings> & { maxRepeats?: number; uiLanguage?: string };
+    delete saved.maxRepeats;
+    delete saved.uiLanguage;
+    const merged = { ...defaultSettings(), ...saved };
+    // 예전 버전: 다시 알림 "끔"(0) → 이제는 항상 확인할 때까지 울림
+    if (!(merged.repeatMinutes >= 1)) merged.repeatMinutes = 1;
+    // 목록에서 빠진 언어로 저장돼 있었으면 한국어로
+    if (!isLangCode(merged.language)) merged.language = 'ko';
+    // JSON 에 저장되며 null 이 된 좌표는 NaN 으로 되돌림
+    merged.places = (merged.places ?? []).map((p) => ({
+      ...p,
+      latitude: typeof p.latitude === 'number' ? p.latitude : NaN,
+      longitude: typeof p.longitude === 'number' ? p.longitude : NaN,
+      radius: typeof p.radius === 'number' ? p.radius : NaN,
+    }));
+    return merged;
   } catch {
     return defaultSettings();
   }

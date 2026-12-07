@@ -1,4 +1,4 @@
-import type { LangCode, UiLang } from './i18n';
+import type { LangCode } from './i18n';
 
 /** 근태 리더기가 있는 장소(지오펜스) */
 export interface Place {
@@ -26,21 +26,18 @@ export interface TimeWindow {
 }
 
 export interface Settings {
-  /** 알림(근무자용) 언어 */
+  /** 화면과 알림에 함께 쓰는 언어 */
   language: LangCode;
-  /** 설정 화면(관리자용) 언어 */
-  uiLanguage: UiLang;
   places: Place[];
   windows: TimeWindow[];
   /** 감시 켜짐 여부 */
   monitoring: boolean;
-  /** 다시 알림 간격(분). 0 = 끔 */
+  /** "인식 완료"를 누를 때까지 다시 울리는 간격(분) */
   repeatMinutes: number;
-  /** 다시 알림 최대 횟수 */
-  maxRepeats: number;
 }
 
-export type InstanceStatus = 'scheduled' | 'notified' | 'acked';
+/** expired: 확인 없이 시간 범위 끝 + 3시간이 지나 자동으로 울림을 멈춤 */
+export type InstanceStatus = 'scheduled' | 'notified' | 'acked' | 'expired';
 
 /** 시간 범위 1회(특정 날짜의 출근 시간대 등)에 대한 알림 상태 */
 export interface InstanceState {
@@ -55,11 +52,13 @@ export interface InstanceState {
   endAt: number;
   /** OS에 예약된 알림 id 목록(첫 알림 + 다시 알림) */
   notificationIds: string[];
+  /** 반복 트리거(확인할 때까지 계속)로 전환됐는지 */
+  repeating?: boolean;
 }
 
 export interface LogEntry {
   at: number;
-  type: 'notified' | 'scheduled' | 'cancelled' | 'acked' | 'test' | 'error';
+  type: 'notified' | 'scheduled' | 'cancelled' | 'acked' | 'expired' | 'test' | 'error';
   message: string;
 }
 

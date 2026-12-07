@@ -78,11 +78,11 @@ export function Chip({ label, selected, onPress, small }: {
   );
 }
 
-export function Field({ label, style, ...props }: TextInputProps & { label: string }) {
+export function Field({ label, style, inputStyle, ...props }: TextInputProps & { label: string; inputStyle?: object }) {
   return (
     <View style={[{ flex: 1, minWidth: 90 }, style as object]}>
       <Text style={s.label}>{label}</Text>
-      <TextInput placeholderTextColor="#9AA6A0" style={s.input} {...props} />
+      <TextInput placeholderTextColor="#9AA6A0" style={[s.input, inputStyle]} {...props} />
     </View>
   );
 }

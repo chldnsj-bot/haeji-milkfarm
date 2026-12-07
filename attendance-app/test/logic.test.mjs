@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  decide, distanceMeters, parseHHMM, parseLatLng, repeatTimes, windowInstances, pruneInstances,
+  decide, distanceMeters, parseHHMM, parseLatLng, parseLooseNumber, placeIssue, preScheduledRepeatCount,
+  repeatTimes, windowInstances, pruneInstances,
 } from '../src/logic.ts';
 
 const FARM = { id: 'farm', name: '해지목장', latitude: 37.0, longitude: 127.0, radius: 150 };
@@ -11,7 +12,7 @@ const W_IN = { id: 'win', kind: 'in', start: '07:30', end: '09:00', days: [1, 2,
 const W_NIGHT = { id: 'night', kind: 'out', start: '22:00', end: '02:00', days: [5], enabled: true };
 const settings = (over = {}) => ({
   language: 'vi', uiLanguage: 'ko', places: [FARM], windows: [W_IN],
-  monitoring: true, repeatMinutes: 5, maxRepeats: 3, ...over,
+  monitoring: true, repeatMinutes: 1, ...over,
 });
 const empty = () => ({ instances: {}, log: [] });
 // 2026-12-07 은 월요일
@@ -112,10 +113,47 @@ test('repeatTimes', () => {
   assert.deepEqual(repeatTimes(0, 0, 3), []);
 });
 
-test('parseLatLng: 붙여넣은 "위도, 경도" 처리', () => {
+test('parseLatLng: 붙여넣은 "위도, 경도" 처리(여러 형식)', () => {
   assert.deepEqual(parseLatLng('37.123456, 127.654321'), { latitude: 37.123456, longitude: 127.654321 });
+  assert.deepEqual(parseLatLng('37.5665° N, 126.9780° E'), { latitude: 37.5665, longitude: 126.978 });
+  assert.deepEqual(parseLatLng('37.1 127.2'), { latitude: 37.1, longitude: 127.2 });
+  assert.deepEqual(parseLatLng('３７．１２３，１２７．４５６'), { latitude: 37.123, longitude: 127.456 });
   assert.equal(parseLatLng('37.1'), null);
-  assert.equal(parseLatLng('137, 127'), null);
+  assert.equal(parseLatLng('37,5'), null); // 쉼표 소수는 쌍이 아님
+  assert.equal(parseLatLng('137.1, 127.1'), null);
+});
+
+test('parseLooseNumber: 기호·단위가 섞여도 숫자를 읽음', () => {
+  assert.equal(parseLooseNumber('37.123456'), 37.123456);
+  assert.equal(parseLooseNumber(' 37.5° N '), 37.5);
+  assert.equal(parseLooseNumber('150m'), 150);
+  assert.equal(parseLooseNumber('37,5'), 37.5);
+  assert.equal(parseLooseNumber('33.9° S'), -33.9);
+  assert.ok(Number.isNaN(parseLooseNumber('')));
+  assert.ok(Number.isNaN(parseLooseNumber('abc')));
+});
+
+test('placeIssue: 무엇이 잘못됐는지 구분', () => {
+  assert.equal(placeIssue(FARM), null);
+  assert.equal(placeIssue({ ...FARM, latitude: NaN, longitude: NaN }), 'noCoords');
+  assert.equal(placeIssue({ ...FARM, latitude: null, longitude: null }), 'noCoords'); // 저장 후 null 이 된 경우
+  assert.equal(placeIssue({ ...FARM, latitude: 95 }), 'lat');
+  assert.equal(placeIssue({ ...FARM, longitude: NaN }), 'lng');
+  assert.equal(placeIssue({ ...FARM, radius: 10 }), 'radius');
+  assert.equal(placeIssue({ ...FARM, radius: NaN }), 'radius');
+});
+
+test('좌표가 없는 장소는 판정에서 무시(다른 정상 장소는 동작)', () => {
+  const broken = { id: 'x', name: '빈 장소', latitude: NaN, longitude: NaN, radius: 150 };
+  const a = decide(settings({ places: [broken, FARM] }), empty(), inside, at(8, 0));
+  assert.equal(a[0]?.type, 'notify');
+  assert.equal(a[0]?.place.id, 'farm');
+});
+
+test('preScheduledRepeatCount: 2시간분, 최대 30개', () => {
+  assert.equal(preScheduledRepeatCount(1), 30);
+  assert.equal(preScheduledRepeatCount(5), 24);
+  assert.equal(preScheduledRepeatCount(0), 0);
 });
 
 test('pruneInstances: 3일 지난 기록 삭제', () => {

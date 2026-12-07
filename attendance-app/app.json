@@ -2,7 +2,7 @@
   "expo": {
     "name": "근태 알림",
     "slug": "attendance-reader-reminder",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -14,7 +14,8 @@
           "location",
           "fetch"
         ]
-      }
+      },
+      "buildNumber": "2"
     },
     "android": {
       "package": "com.haeji.attendancereminder",
@@ -34,7 +35,8 @@
         "RECEIVE_BOOT_COMPLETED",
         "VIBRATE"
       ],
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "versionCode": 2
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -56,7 +58,10 @@
         "expo-notifications",
         {
           "color": "#1B7F5C",
-          "enableRemoteNotifications": false
+          "enableRemoteNotifications": false,
+          "sounds": [
+            "./assets/sounds/attendance_alarm.wav"
+          ]
         }
       ],
       "expo-task-manager",
