@@ -12,7 +12,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NOTIFY, UI, fmt, type UiStrings } from './src/i18n';
 import { isValidWindow, newId, placeIssue } from './src/logic';
@@ -80,6 +80,8 @@ function Main() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<Msg | null>(null);
   const [showIssues, setShowIssues] = useState(false);
+  // 휴대폰 하단 내비게이션 바(제스처 바) 높이만큼 여백을 줌
+  const insets = useSafeAreaInsets();
 
   const refreshState = useCallback(async () => setState(await loadState()), []);
 
@@ -222,7 +224,11 @@ function Main() {
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'left', 'right']}>
       <StatusBar style="dark" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ padding: 16, paddingBottom: dirty ? 24 : 24 + insets.bottom }}
+          keyboardShouldPersistTaps="handled"
+        >
           <Text style={{ fontSize: 24, fontWeight: '800', color: C.text }}>{t.appTitle}</Text>
           <Text style={[s.hint, { marginBottom: 14, marginTop: 4 }]}>{t.subtitle}</Text>
 
@@ -348,10 +354,30 @@ function Main() {
           </Section>
         </ScrollView>
 
+        {/* 저장 바: 내용 위에 겹치지 않도록 스크롤 영역 아래에 따로 자리 잡음 */}
         {dirty ? (
-          <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, backgroundColor: 'rgba(243,246,244,0.96)', borderTopWidth: 1, borderColor: C.line }}>
-            <Text style={[s.hint, { marginBottom: 8, textAlign: 'center' }]}>{t.unsaved}</Text>
-            <Button big title={t.save} onPress={() => persist(draft)} disabled={busy} />
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 12,
+              paddingHorizontal: 16,
+              paddingTop: 12,
+              paddingBottom: 12 + insets.bottom,
+              backgroundColor: C.card,
+              borderTopWidth: 1,
+              borderColor: C.line,
+              elevation: 8,
+              shadowColor: '#000',
+              shadowOpacity: 0.08,
+              shadowRadius: 8,
+              shadowOffset: { width: 0, height: -2 },
+            }}
+          >
+            <Text style={[s.hint, { flex: 1 }]}>{t.unsaved}</Text>
+            <View style={{ minWidth: 120 }}>
+              <Button title={t.save} onPress={() => persist(draft)} disabled={busy} />
+            </View>
           </View>
         ) : null}
       </KeyboardAvoidingView>

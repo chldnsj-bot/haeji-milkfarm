@@ -2,7 +2,7 @@
   "expo": {
     "name": "근태 알림",
     "slug": "attendance-reader-reminder",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -15,7 +15,7 @@
           "fetch"
         ]
       },
-      "buildNumber": "2"
+      "buildNumber": "3"
     },
     "android": {
       "package": "com.haeji.attendancereminder",
@@ -36,7 +36,7 @@
         "VIBRATE"
       ],
       "predictiveBackGestureEnabled": false,
-      "versionCode": 2
+      "versionCode": 3
     },
     "web": {
       "favicon": "./assets/favicon.png"
